@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woodshop Pricing Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: plain-spoken shop talk, a money tool that answers "what do I charge?"
+IDEA: a hang tag burned into a pine offcut, tied to the piece
+PICTURE: the big wooden price tag with the live price, string hole and grain
+COLOUR and TYPE: pine ground, walnut ink, laser-red accent; Alfa Slab One for the price, Work Sans for the rest
+LAYOUT: title, then tag beside inputs; on phones tag first, inputs below, sticky price bar
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3e4c8,#1c130d);--panel:light-dark(#fbf3e3,#2a1d14);--ink:light-dark(#2a1a10,#f3e4c8);
+--muted:light-dark(#6e5440,#c4ab8e);--line:light-dark(#dcc49e,#4a3524);--red:light-dark(#c3301d,#ff6a4f);
+--tag:light-dark(#e2b878,#b8864b);--tag2:light-dark(#d3a463,#9f7139);--tagInk:#2a1608;--ok:light-dark(#2f6b3a,#7fcf8c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:400 clamp(32px,5vw,48px)/1.05 "Alfa Slab One",Georgia,serif;margin:0 0 8px;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 24px;max-width:60ch}
+.wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.right{position:sticky;top:16px}
+fieldset{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px 18px 18px;margin:0 0 16px}
+legend{font-weight:700;padding:0 6px;font-size:17px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 15px "Work Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.in{position:relative}
+.in span{position:absolute;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;pointer-events:none}
+.in .pre{left:12px}.in .suf{right:12px}
+input,select{width:100%;font:500 16px "Work Sans",sans-serif;min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+.in input.p{padding-left:26px}.in input.s{padding-right:52px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.full{grid-column:1/-1}
+.tagbox{position:relative;padding:22px 0 0}
+.string{position:absolute;left:50%;top:0;width:2px;height:40px;background:var(--muted);transform:translateX(-50%) rotate(8deg);transform-origin:top}
+.tag{position:relative;color:var(--tagInk);border-radius:18px 18px 22px 22px;padding:52px 24px 24px;text-align:center;
+background:repeating-linear-gradient(97deg,transparent 0 18px,rgba(90,50,15,.08) 18px 20px,transparent 20px 41px),linear-gradient(170deg,var(--tag),var(--tag2));
+box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 14px 30px -12px rgba(40,20,5,.55);clip-path:polygon(18% 0,82% 0,100% 12%,100% 100%,0 100%,0 12%)}
+.hole{position:absolute;left:50%;top:18px;width:18px;height:18px;border-radius:50%;transform:translateX(-50%);background:var(--bg);box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
+.tag small{display:block;font-weight:600;font-size:14px;opacity:.8}
+.price{font:400 clamp(52px,9vw,84px)/1 "Alfa Slab One",Georgia,serif;margin:6px 0 4px;color:#4a1e0a;text-shadow:0 1px 0 rgba(255,255,255,.3)}
+.prod{font-weight:700;font-size:17px}
+.rows{margin-top:18px;text-align:left;border-top:2px dashed rgba(60,30,10,.35);padding-top:12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:15px}
+.row b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.row.big{font-size:17px;font-weight:700;border-top:1px solid rgba(60,30,10,.3);margin-top:4px;padding-top:9px}
+.goal{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.goal h2{font-size:17px;margin:0 0 10px}
+.meter{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:8px 0 4px}
+.meter b{font:400 26px "Alfa Slab One",serif;color:var(--red)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);transition:width .3s}
+.warn{color:var(--red);font-weight:600;font-size:14px;margin:10px 0 0}
+.good{color:var(--ok);font-weight:600;font-size:14px;margin:10px 0 0}
+.note{font-size:13px;color:var(--muted);margin-top:18px}
+.reset{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;min-height:44px;cursor:pointer;padding:0}
+.sticky{display:none}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}.right{position:static;order:-1}
+.sticky{display:flex;position:fixed;left:0;right:0;bottom:0;justify-content:space-between;align-items:center;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);font-weight:600;z-index:5;transform:translateY(110%);transition:transform .25s}
+.sticky.on{transform:none}.sticky b{font:400 24px "Alfa Slab One",serif}body{padding-bottom:70px}}
+@media(max-width:420px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>What should I charge?</h1>
+<p class="lead">Put in what a piece costs you and how long it takes. The tag shows a price that covers your wood, your time and the selling fees.</p>
+
+<div class="wrap">
+<div class="left" id="form">
+<fieldset>
+<legend>What are you making?</legend>
+<div class="presets" id="presets"></div>
+<p class="hint">Starting numbers are only examples. Change them to match your shop.</p>
+</fieldset>
+
+<fieldset>
+<legend>Materials (per piece)</legend>
+<div class="grid">
+<div><label for="wood">Wood</label><div class="in"><span class="pre">$</span><input class="p" id="wood" type="number" inputmode="decimal" min="0" step="0.25"></div></div>
+<div><label for="finish">Paint, stain, finish</label><div class="in"><span class="pre">$</span><input class="p" id="finish" type="number" inputmode="decimal" min="0" step="0.25"></div></div>
+<div><label for="hw">Hardware, hangers, glue</label><div class="in"><span class="pre">$</span><input class="p" id="hw" type="number" inputmode="decimal" min="0" step="0.25"></div></div>
+<div><label for="pack">Packaging</label><div class="in"><span class="pre">$</span><input class="p" id="pack" type="number" inputmode="decimal" min="0" step="0.25"></div></div>
+</div>
+</fieldset>
+
+<fieldset>
+<legend>Your time</legend>
+<div class="grid">
+<div><label for="hours">Hands-on time</label><div class="in"><input class="s" id="hours" type="number" inputmode="decimal" min="0" step="0.25"><span class="suf">hours</span></div></div>
+<div><label for="rate">Pay yourself</label><div class="in"><span class="pre">$</span><input class="p s" id="rate" type="number" inputmode="decimal" min="0" step="1"><span class="suf">/hour</span></div></div>
+<div><label for="laser">Laser time</label><div class="in"><input class="s" id="laser" type="number" inputmode="decimal" min="0" step="1"><span class="suf">min</span></div></div>
+<div><label for="lrate">Laser running cost</label><div class="in"><span class="pre">$</span><input class="p s" id="lrate" type="number" inputmode="decimal" min="0" step="0.25"><span class="suf">/hour</span></div></div>
+</div>
+<p class="hint">Laser cost covers power and wear. $1–2/hour is a reasonable guess for a diode laser.</p>
+</fieldset>
+
+<fieldset>
+<legend>Where you're selling</legend>
+<div class="grid">
+<div class="full"><label for="where">Sales channel</label>
+<select id="where">
+<option value="etsy">Etsy (≈9.5% + $0.45 per sale)</option>
+<option value="fb">Facebook Marketplace, local pickup (no fees)</option>
+<option value="square">Craft fair with card reader (≈2.6% + $0.15)</option>
+<option value="cash">Cash / Venmo friends (no fees)</option>
+</select></div>
+<div><label for="markup">Extra profit on top</label><div class="in"><input class="s" id="markup" type="number" inputmode="decimal" min="0" step="5"><span class="suf">%</span></div></div>
+<div><label for="custom">Personalization add-on</label><div class="in"><span class="pre">$</span><input class="p" id="custom" type="number" inputmode="decimal" min="0" step="1"></div></div>
+<div class="full"><label for="actual">Price you'll actually charge (optional)</label><div class="in"><span class="pre">$</span><input class="p" id="actual" type="number" inputmode="decimal" min="0" step="1" placeholder="Leave blank to use the suggested price"></div></div>
+</div>
+<p class="hint">Fees are approximate. Etsy is figured as $0.20 listing + 6.5% transaction + 3% + $0.25 payment processing, so check Etsy's current fees.</p>
+</fieldset>
+
+<fieldset>
+<legend>Monthly goal</legend>
+<div class="grid">
+<div><label for="goal">Extra money each month</label><div class="in"><span class="pre">$</span><input class="p" id="goal" type="number" inputmode="decimal" min="0" step="25"></div></div>
+<div><label for="cap">Pieces you can make a month</label><div class="in"><input class="s" id="cap" type="number" inputmode="numeric" min="0" step="1"><span class="suf">pcs</span></div></div>
+</div>
+</fieldset>
+<p class="hint" id="saveMsg" aria-live="polite">Loading your saved numbers…</p>
+<button class="reset" id="reset" type="button">Reset everything to the example numbers</button>
+</div>
+
+<aside class="right">
+<div class="tagbox"><div class="string"></div>
+<div class="tag"><div class="hole"></div>
+<small>Suggested price</small>
+<div class="price" id="price">$0</div>
+<div class="prod" id="prodName"></div>
+<div class="rows" id="rows"></div>
+</div></div>
+<div class="goal" id="goalBox"></div>
+<p class="note">"In your pocket" is the price minus fees, materials and laser cost, so it counts your pay for your time plus the profit.</p>
+</aside>
+</div>
+</div>
+<div class="sticky" id="sticky"><span id="sName">Charge</span><b id="sPrice">$0</b></div>
+
+<script>
+{
+const PRESETS={
+ cross:{name:"Floating cross",wood:6,finish:2,hw:1.5,pack:1,hours:1,rate:20,laser:10,lrate:1.5,markup:20,custom:10},
+ flag:{name:"Wavy wood flag",wood:10,finish:6,hw:2,pack:2,hours:2.5,rate:20,laser:0,lrate:1.5,markup:20,custom:15},
+ tree:{name:"2x4 Christmas tree",wood:5,finish:3,hw:2,pack:1,hours:1.5,rate:20,laser:5,lrate:1.5,markup:20,custom:10},
+ other:{name:"Something else",wood:5,finish:2,hw:1,pack:1,hours:1,rate:20,laser:15,lrate:1.5,markup:20,custom:0}};
+const FEES={etsy:{pct:.095,fix:.45},fb:{pct:0,fix:0},square:{pct:.026,fix:.15},cash:{pct:0,fix:0}};
+const F=["wood","finish","hw","pack","hours","rate","laser","lrate","markup","custom","actual","goal","cap","where"];
+const $=id=>document.getElementById(id);
+const money=n=>"$"+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,"");
+let state={preset:"cross",where:"etsy",goal:350,cap:20,actual:"",...PRESETS.cross};
+try{const s=JSON.parse(localStorage.getItem("woodPrice")||"null");if(s)state={...state,...s}}catch(e){}
+
+const presetBox=$("presets");
+presetBox.innerHTML=Object.entries(PRESETS).map(([k,p])=>`<button type="button" class="chip" data-k="${k}">${p.name}</button>`).join("");
+
+function fill(){F.forEach(k=>{if($(k))$(k).value=state[k]??""});
+ presetBox.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===state.preset))}
+
+function num(k){const v=parseFloat(state[k]);return isFinite(v)&&v>0?v:0}
+
+function calc(){
+ const mats=num("wood")+num("finish")+num("hw")+num("pack");
+ const laserCost=num("laser")/60*num("lrate");
+ const labor=num("hours")*num("rate");
+ const base=mats+laserCost+labor;
+ const fee=FEES[state.where]||FEES.etsy;
+ const want=base*(1+num("markup")/100);
+ const raw=(want+fee.fix)/(1-fee.pct);
+ const suggested=Math.max(1,Math.ceil(raw));
+ const custom=num("custom");
+ const price=num("actual")||suggested;
+ const fees=price*fee.pct+fee.fix;
+ const pocket=price-fees-mats-laserCost;
+ const hourly=num("hours")?pocket/num("hours"):0;
+ const persPocket=(price+custom)-((price+custom)*fee.pct+fee.fix)-mats-laserCost;
+ const name=PRESETS[state.preset]?.name||"Your piece";
+
+ $("price").textContent="$"+price;
+ $("prodName").textContent=num("actual")?name+" · your price (suggested $"+suggested+")":name;
+ $("sName").textContent=name;$("sPrice").textContent="$"+price;
+
+ const rows=[["Materials",-mats],["Laser running cost",-laserCost],["Selling fees",-fees]];
+ $("rows").innerHTML=rows.map(r=>`<div class="row"><span>${r[0]}</span><b>${r[1]<0?"−":""}${money(Math.abs(r[1]))}</b></div>`).join("")
+  +`<div class="row big"><span>In your pocket</span><b>${money(pocket)}</b></div>`
+  +`<div class="row"><span>Works out to</span><b>${money(hourly)}/hour</b></div>`
+  +(custom?`<div class="row"><span>With personalization ($${price+custom})</span><b>${money(persPocket)} kept</b></div>`:"");
+
+ const goal=num("goal"),cap=num("cap");
+ let g="<h2>Hitting your monthly goal</h2>";
+ if(pocket<=0){g+=`<p class="warn">At this price you lose money on every piece. Raise the price or cut costs.</p>`}
+ else{
+  const need=Math.ceil(goal/pocket),needP=custom&&persPocket>0?Math.ceil(goal/persPocket):0;
+  const pct=cap?Math.min(100,need/cap*100):100;
+  g+=`<div class="meter"><span>Sell this many a month</span><b>${need}</b></div>
+  <div class="bar" role="img" aria-label="${need} of ${cap} pieces you can make"><i style="width:${pct}%"></i></div>
+  <p class="hint">${cap?`You said you can make ${cap} a month.`:""} At ${money(pocket)} each, that's ${money(need*pocket)}.</p>`;
+  if(needP&&needP<need)g+=`<p class="good">If they're all personalized, you'd only need ${needP}.</p>`;
+  if(cap&&need>cap)g+=`<p class="warn">That's more than you can make. Charge more, add personalization, or speed up the build.</p>`;
+  else if(cap)g+=`<p class="good">That fits in what you can make.</p>`;
+ }
+ $("goalBox").innerHTML=g;
+ if(hourly>0&&hourly<num("rate")&&num("actual"))$("goalBox").insertAdjacentHTML("beforeend",`<p class="warn">Your price pays you less than your ${money(num("rate"))}/hour target.</p>`);
+ try{localStorage.setItem("woodPrice",JSON.stringify(state))}catch(e){}
+ queueSave();
+}
+
+/* Save to the account so numbers follow you to any device */
+let ref=null,timer=null,saving=false,pending=false,loaded=false,lastSaved="";
+const saveMsg=$("saveMsg");
+function say(t){saveMsg.textContent=t}
+function queueSave(){if(!ref||!loaded)return;clearTimeout(timer);timer=setTimeout(doSave,800)}
+async function doSave(){
+ const body=JSON.stringify(state);if(body===lastSaved)return;
+ if(saving){pending=true;return}
+ saving=true;say("Saving…");
+ try{await ref.set(JSON.parse(body));lastSaved=body;say("Saved to your account ✓")}
+ catch(e){say("Couldn't save to your account. Your numbers are kept on this device only.")}
+ saving=false;if(pending){pending=false;doSave()}
+}
+(async()=>{
+ const t=setTimeout(()=>{if(!loaded){loaded=true;say("Saved on this device only.")}},10000);
+ try{
+  if(!window.claude||!window.claude.use){clearTimeout(t);say("Saved on this device only.");return}
+  const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+  if(!db||!user){clearTimeout(t);loaded=true;say("Saved on this device only.");return}
+  const id=await user.id();
+  ref=db.collection("data/users/"+id).doc("calculator");
+  const snap=await ref.get();
+  const d=snap&&typeof snap.data==="function"?snap.data():snap;
+  clearTimeout(t);
+  if(d&&typeof d==="object"&&!Array.isArray(d)){
+   const clean={};for(const k of [...F,"preset"])if(k in d)clean[k]=String(d[k]??"");
+   state={...state,...clean};lastSaved=JSON.stringify(state);fill();
+  }
+  loaded=true;say("Saved to your account ✓");calc();
+ }catch(e){clearTimeout(t);loaded=true;say("Saved on this device only.")}
+})();
+
+presetBox.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;
+ state={...state,...PRESETS[b.dataset.k],preset:b.dataset.k,actual:""};fill();calc()});
+$("form").addEventListener("input",e=>{if(F.includes(e.target.id)){state[e.target.id]=e.target.value;calc()}});
+$("reset").addEventListener("click",()=>{state={preset:"cross",where:"etsy",goal:350,cap:20,actual:"",...PRESETS.cross};fill();calc()});
+
+const tag=document.querySelector(".tag"),st=$("sticky");
+const io=new IntersectionObserver(es=>es.forEach(en=>st.classList.toggle("on",!en.isIntersecting)));io.observe(tag);
+
+fill();calc();
+}
+</script>
+</body>
+</html>
